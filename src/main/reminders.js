@@ -29,20 +29,27 @@ function reminderDueOn(r, d) {
  * @param {number} lastTickAt  ms of the previous tick, 0 before the first one
  */
 function remindersDue(reminders, now, lastTickAt) {
-  const skipped = new Map();   // 'HH:MM' -> the Date of that skipped minute, so the recurrence gate checks the RIGHT day
-  if (lastTickAt) {
-    for (let ms = lastTickAt + MINUTE; ms < now.getTime(); ms += MINUTE) {
-      const d = new Date(ms);
-      const k = hhmmOf(d);
-      if (!skipped.has(k)) skipped.set(k, d);
-    }
-  }
+  const skipped = skippedMinutes(lastTickAt, now);
   const hhmm = hhmmOf(now);
-  return reminders.filter((r) => {
-    const skippedDate = skipped.get(r.hhmm);   // a minute we slept through (possibly on a different day)
-    const hit = (r.hhmm === hhmm) || skippedDate !== undefined;
-    return hit && reminderDueOn(r, skippedDate || now);
-  });
+  return reminders.filter((r) =>
+    (r.hhmm === hhmm && reminderDueOn(r, now)) ||
+    (skipped.get(r.hhmm) || []).some((d) => reminderDueOn(r, d)));
+}
+
+// Every whole minute after the last tick and before now, grouped by 'HH:MM'. A
+// sleep longer than a day skips the same minute on several days (Friday evening
+// to Monday morning skips 08:30 on Saturday, Sunday and Monday), and the
+// recurrence gate has to see each of those days, not only the first.
+function skippedMinutes(lastTickAt, now) {
+  const skipped = new Map();   // 'HH:MM' -> [Date, ...]
+  if (!lastTickAt) return skipped;
+  for (let ms = lastTickAt + MINUTE; ms < now.getTime(); ms += MINUTE) {
+    const d = new Date(ms);
+    const k = hhmmOf(d);
+    const days = skipped.get(k);
+    if (days) days.push(d); else skipped.set(k, [d]);
+  }
+  return skipped;
 }
 
 module.exports = { reminderDueOn, remindersDue };
