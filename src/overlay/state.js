@@ -211,7 +211,7 @@ function repinFloor() {
 // other timers down first makes the request land every time.
 function runAction(id) {
   const t = performance.now();
-  const clearBusy = () => { roamUntil = 0; huntUntil = 0; playUntil = 0; loafUntil = 0; groomUntil = 0; yawnUntil = 0; };
+  const clearBusy = () => { roamUntil = 0; huntUntil = 0; pouncing = false; playUntil = 0; loafUntil = 0; groomUntil = 0; yawnUntil = 0; };
   switch (id) {
     case 'companion': clearBusy(); if (isDog()) throwBall(); else { bfSummoned = true; startBflyVisit(t); } break;
     case 'give': if (isDog()) throwBall(); else dropTreat(); break;

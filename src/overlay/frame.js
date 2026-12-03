@@ -111,6 +111,7 @@ function draw(t) {
   if (errorPending) {   // an agent error makes the cat flinch in place (no bolt)
     startleT0 = t; startleUntil = t + STARTLE_MS; startleCooldownUntil = t + 1500;
     startleMode = 'creep'; startleFrom = { x: pos.x, y: pos.y }; startleTo = { x: pos.x, y: pos.y };
+    pouncing = false;   // a flinch calls a leap off, as the cursor startle above does
     errorPending = false;
     if (config && config.soundOn) playMrrp();
   }
@@ -175,7 +176,12 @@ function draw(t) {
   const huntOn = follow && !!(config && config.huntOn);
   const dCur = Math.hypot(cursor.x - pos.x, cursor.y - (pos.y - SH * 0.5));
   if (huntOn && !grabbing && !SHOT && !workModeOn() && velEMA > HUNT_TRIGGER && dCur > 70) { huntUntil = t + 1400; huntTarget = null; addEnergy(0.6 * step); }
-  const hunting = !startleActive && (FORCED_STATE === 'hunt' || (huntOn && t < huntUntil) || (t < huntUntil && huntTarget && bfOn));
+  // A leap in the air keeps the hunt going until it lands. Only the landing clears
+  // `pouncing`, so a leap launched in the window's last POUNCE_MS used to hang in the
+  // air for good: no startle, no floor re-pin, and the next hunt snapped the cat back
+  // to the old target. To call a leap off instead, clear `pouncing`, as a grab, a
+  // startle and runAction's clearBusy do.
+  const hunting = !startleActive && (pouncing || FORCED_STATE === 'hunt' || (huntOn && t < huntUntil) || (t < huntUntil && huntTarget && bfOn));
 
   // Pet detection. Patting is a MOVING hand, so this deliberately does NOT ask for
   // a still cursor: any speed short of flicking straight past counts while the

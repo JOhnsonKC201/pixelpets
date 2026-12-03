@@ -31,6 +31,9 @@ Notable changes to **pixelpets**. All art and sound are original/procedural (no 
 ### Mail
 - **A throttled sign-in no longer blames your password.** When Microsoft 365 rate-limits logins, the Settings "Test" button said "Authentication failed - check your email and app-password", which sent people off to make a new app-password for nothing. It now says the server is limiting sign-ins and to try again in a minute.
 
+### Fixed
+- **A pounce that starts as the hunt runs out now lands.** A fast flick sets the cat hunting for 1.4 seconds, and a leap launched in the last moments of that stopped in mid-air and never finished. From then on the cat could not be startled and was not put back on the taskbar after a resize or a display change, and the next hunt snapped it straight back to the old pounce spot: hundreds of pixels in one frame if it had walked home in between. The leap now always lands, and Go home or an agent error during a leap calls it off the way a grab does.
+
 ### Docs
 - **The README shows the pet you actually get.** The banner and the gallery were drawn by a script that carried its own copy of the cat, and the copy had drifted: no tail, a different outline, and only four of the poses. They are now cut from footage of the app itself, the same frames the launch reel uses, so the first picture on the page is the real thing. Two tiles changed with it: the treat and the singing clips are replaced by washing up and loafing, which are filmed.
 
