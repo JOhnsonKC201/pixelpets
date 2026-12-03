@@ -37,6 +37,7 @@ const { createSettingsWindow } = require('./main/settings-window');
 const { makeUpdater } = require('./main/updater');
 const { makeLang, coatLabel } = require('./main/lang');
 const { fixDevTaskbarIcon } = require('./main/taskbar-identity');
+const { remindersDue } = require('./main/reminders');
 
 // Let the overlay auto-resume the Lobby Jam music at launch without a click - Chromium
 // otherwise blocks autoplay until a user gesture.
@@ -576,16 +577,6 @@ function notify(message, opts) {
   }
 }
 
-// Is this reminder scheduled to fire on date d? (recurrence gate.)
-function reminderDueOn(r, d) {
-  const recur = r.recur || 'daily';
-  if (recur === 'daily') return true;
-  const dow = d.getDay();   // 0 Sun .. 6 Sat
-  if (recur === 'weekdays') return dow >= 1 && dow <= 5;
-  if (recur === 'weekly') return Array.isArray(r.days) && r.days.includes(dow);
-  if (recur === 'once') return !r.lastFired;   // fire a single time, then never again
-  return true;
-}
 let lastTickAt = 0;
 function tick() {
   if (!cfg || !win || win.isDestroyed()) return;
@@ -597,20 +588,11 @@ function tick() {
   if (minuteKey !== lastMinuteKey) { lastMinuteKey = minuteKey; firedThisMinute = new Set(); }
   // Catch-up: after a sleep/resume or long stall, also fire any reminders whose
   // minute we skipped entirely (timers don't run while suspended).
-  const skipped = new Map();   // 'HH:MM' -> the Date of that skipped minute, so the recurrence gate checks the RIGHT day
-  if (lastTickAt) {
-    for (let ms = lastTickAt + 60000; ms < now.getTime(); ms += 60000) {
-      const d = new Date(ms);
-      const k = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-      if (!skipped.has(k)) skipped.set(k, d);
-    }
-  }
+  const due = remindersDue(cfg.reminders, now, lastTickAt);
   lastTickAt = now.getTime();
   let onceFired = false;
-  for (const r of cfg.reminders) {
-    const skippedDate = skipped.get(r.hhmm);   // a minute we slept through (possibly on a different day)
-    const hit = (r.hhmm === hhmm) || skippedDate !== undefined;
-    if (!hit || firedThisMinute.has(r.id) || !reminderDueOn(r, skippedDate || now)) continue;
+  for (const r of due) {
+    if (firedThisMinute.has(r.id)) continue;
     firedThisMinute.add(r.id);
     lastReminder = { id: r.id, message: r.message };
     notify(r.message, { source: 'reminder', dedupeKey: 'rem:' + r.id });
