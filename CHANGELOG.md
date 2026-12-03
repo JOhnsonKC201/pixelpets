@@ -4,6 +4,9 @@ Notable changes to **pixelpets**. All art and sound are original/procedural (no 
 
 ## [Unreleased]
 
+### Reminders
+- **Weekday and weekly reminders survive a weekend asleep.** After a sleep, the catch-up checked each reminder against only the first day its time was missed. A laptop shut on Friday evening and opened on Monday after 08:30 checked an 08:30 weekday reminder, or an 08:30 Monday one, against Saturday and dropped it, so only daily reminders came through. Every missed day is checked now, and each reminder still fires once however many days it missed.
+
 ### Seasonal weather
 - **The pet has weather of its own.** Light snow in winter, leaves in autumn, blossom petals in spring and fireflies on summer nights, picked from the date and kept to a small patch around the pet. Snow that lands on the pet piles up until it shakes it off, and an idle pet watches whatever is falling past its face.
 - **It never gets in the way.** It is sparse, it does not raise the frame rate, work mode and Focus Guard stop it, and reduced motion and low power turn it off. Settings > Play > Weather picks a season by hand or switches it off, and **Seasons** flips the calendar for the southern hemisphere.
