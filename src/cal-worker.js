@@ -126,6 +126,11 @@ function occurrenceGone(ev, t) {
   return !!(over && String(over.status || '').toUpperCase() === 'CANCELLED');
 }
 
+// The occurrence has an override, which the loop over ev.recurrences emits.
+function overridden(ev, t) {
+  return !!(ev.recurrences && ev.recurrences[new Date(t).toISOString()]);
+}
+
 // Upcoming events from a parsed feed, soonest first. Pure, so the rules about
 // which invites count are testable without a network.
 function eventsFrom(data, now) {
@@ -153,8 +158,20 @@ function eventsFrom(data, now) {
       try { occ = ev.rrule.between(new Date(floor), new Date(horizon), true) || []; } catch (e) { occ = []; }
       for (const d of occ) {
         const t = d.getTime();
-        if (t < floor || t > horizon || occurrenceGone(ev, t)) continue;
+        if (t < floor || t > horizon || occurrenceGone(ev, t) || overridden(ev, t)) continue;
         out.push({ uid: uid + ':' + t, start: t, end: t + lenMs, summary, free });
+      }
+      // An occurrence edited on its own (moved, renamed) is an override with its
+      // own times, and may now fall inside or outside the window.
+      for (const over of new Set(Object.values(ev.recurrences || {}))) {
+        if (!over || String(over.status || '').toUpperCase() === 'CANCELLED') continue;
+        const t = over.start ? new Date(over.start).getTime() : NaN;
+        if (!Number.isFinite(t) || t < floor || t > horizon) continue;
+        out.push({
+          uid: uid + ':' + t, start: t, end: t + durationOf(over),
+          summary: cleanText(over.summary, 80) || summary,
+          free: String(over.transparency || ev.transparency || '').toUpperCase() === 'TRANSPARENT',
+        });
       }
     } else if (ev.start) {
       const t = new Date(ev.start).getTime();
