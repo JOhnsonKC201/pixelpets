@@ -53,6 +53,37 @@ test('one cancelled occurrence of a recurring meeting is dropped, the rest stay'
   assert.deepStrictEqual(out.map((e) => new Date(e.start).toISOString()), ['2026-03-03T10:00:00.000Z']);
 });
 
+// A daily 10:00 meeting with one occurrence edited on its own: the override's
+// RECURRENCE-ID (the slot it replaces) and its new times.
+function dailyWithOverride(recurrenceId, start, end, ...extra) {
+  return ical.sync.parseICS([
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//t//t//EN',
+    'BEGIN:VEVENT', 'UID:daily@test', 'DTSTAMP:20260301T000000Z', 'SUMMARY:Daily',
+    'DTSTART:20260302T100000Z', 'DTEND:20260302T103000Z', 'RRULE:FREQ=DAILY;COUNT=5', 'END:VEVENT',
+    'BEGIN:VEVENT', 'UID:daily@test', 'DTSTAMP:20260301T000000Z',
+    `RECURRENCE-ID:${recurrenceId}`, `DTSTART:${start}`, `DTEND:${end}`, ...extra, 'END:VEVENT',
+    'END:VCALENDAR', '',
+  ].join('\r\n'));
+}
+const starts = (out) => out.map((e) => new Date(e.start).toISOString());
+
+test('a rescheduled occurrence of a recurring meeting comes at its new time', () => {
+  // Today's 10:00 was moved to 14:00-15:00 and renamed.
+  const out = eventsFrom(dailyWithOverride('20260302T100000Z', '20260302T140000Z', '20260302T150000Z', 'SUMMARY:Daily (moved)'), NOW);
+  assert.deepStrictEqual(starts(out), ['2026-03-02T14:00:00.000Z', '2026-03-03T10:00:00.000Z']);
+  assert.equal(out[0].end, Date.parse('2026-03-02T15:00:00Z'));
+  assert.equal(out[0].summary, 'Daily (moved)');
+});
+
+test('an occurrence moved to another day leaves and joins the window with it', () => {
+  // Tomorrow's 10:00 moved to Friday: gone from the next 26 hours.
+  const away = eventsFrom(dailyWithOverride('20260303T100000Z', '20260306T100000Z', '20260306T103000Z'), NOW);
+  assert.deepStrictEqual(starts(away), ['2026-03-02T10:00:00.000Z']);
+  // Wednesday's 10:00 pulled forward to this afternoon: it is coming up now.
+  const near = eventsFrom(dailyWithOverride('20260304T100000Z', '20260302T160000Z', '20260302T163000Z'), NOW);
+  assert.deepStrictEqual(starts(near), ['2026-03-02T10:00:00.000Z', '2026-03-02T16:00:00.000Z', '2026-03-03T10:00:00.000Z']);
+});
+
 test('a title loses bidi overrides and control characters', () => {
   const rlo = String.fromCodePoint(0x202E);
   const [ev] = eventsFrom(feed([`SUMMARY:Pay ${rlo}lanigiro`]), NOW);

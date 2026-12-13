@@ -33,6 +33,7 @@ Notable changes to **pixelpets**. All art and sound are original/procedural (no 
 
 ### Fixed
 - **A pounce that starts as the hunt runs out now lands.** A fast flick sets the cat hunting for 1.4 seconds, and a leap launched in the last moments of that stopped in mid-air and never finished. From then on the cat could not be startled and was not put back on the taskbar after a resize or a display change, and the next hunt snapped it straight back to the old pounce spot: hundreds of pixels in one frame if it had walked home in between. The leap now always lands, and Go home or an agent error during a leap calls it off the way a grab does.
+- **A meeting moved on its own comes at its new time.** When one occurrence of a recurring meeting was rescheduled, say today's 10:00 standup moved to 14:00, the calendar kept the old slot: the nudge came before 10:00, Focus Guard held your messages from 10:00 to 10:30, and nothing happened at 14:00. The same went for an occurrence moved to another day. Moved occurrences now use their new time, length and title.
 
 ### Docs
 - **The README shows the pet you actually get.** The banner and the gallery were drawn by a script that carried its own copy of the cat, and the copy had drifted: no tail, a different outline, and only four of the poses. They are now cut from footage of the app itself, the same frames the launch reel uses, so the first picture on the page is the real thing. Two tiles changed with it: the treat and the singing clips are replaced by washing up and loafing, which are filmed.
