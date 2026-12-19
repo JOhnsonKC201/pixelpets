@@ -253,6 +253,16 @@ test('fillPlaceholders expands {name}{time}{date}{count} and tidies punctuation'
   assert.strictEqual(fillPlaceholders(null, {}), '');
 });
 
+test('fillPlaceholders keeps the space before a dot that starts a word', () => {
+  const { fillPlaceholders } = require(path.join(ROOT, 'src', 'template.js'));
+  assert.strictEqual(fillPlaceholders('Update the .env file', {}), 'Update the .env file');
+  assert.strictEqual(fillPlaceholders('Renew the .com domain', {}), 'Renew the .com domain');
+  assert.strictEqual(fillPlaceholders('Tests passed in ./api', {}), 'Tests passed in ./api');
+  assert.strictEqual(fillPlaceholders('Night {name}.', { name: '' }), 'Night.');
+  assert.strictEqual(fillPlaceholders('Hi {name}, welcome', { name: '' }), 'Hi, welcome');
+  assert.strictEqual(fillPlaceholders('Hi {name}...', { name: '' }), 'Hi...');
+});
+
 test('themes.clean keeps valid coats and drops invalid/dupes', () => {
   const themes = require(path.join(ROOT, 'src', 'themes.js'));
   const valid = { name: 'Galaxy', build: 'fluffy', tabby: false, coat: '#3b2f63', mark: '#2a2147', white: '#c9c0e8', patch: '#7a5cc0', eye: '#7fd6ff', nose: '#e0a0c0', inner: '#9a7ad0', outline: '#15101f' };
