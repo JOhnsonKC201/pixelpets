@@ -20,7 +20,8 @@ function fillPlaceholders(msg, ctx) {
     .replace(/\{time\}/g, time)
     .replace(/\{date\}/g, date)
     .replace(/\{count\}/g, count)
-    .replace(/\s+([,!?.])/g, '$1')
+    // Not before a mark that starts a word: ".env", "./api" and ".com" keep their space.
+    .replace(/\s+([,!?.])(?![\p{L}\p{N}_/\\])/gu, '$1')
     .replace(/,\s*!/g, '!')
     .trim();
 }
